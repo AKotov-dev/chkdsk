@@ -2,10 +2,10 @@
 name=chkdsk
 
 [VERSION]
-version=0.2
+version=0.3
 
 [RELEASE]
-release=1.mrx9
+release=0.mrx10
 
 [GROUP]
 group=Applications/File
@@ -20,7 +20,7 @@ group=Applications/File
 maintainer=Alex Kotov
 
 [VENDOR]
-vendor=alex_q_2000 (C) 2022
+vendor=alex_q_2000 (C) 2026
 
 [SUMMARY]
 summary=Fixing errors on NTFS partitions in Linux
@@ -40,9 +40,6 @@ meta=0
 [NOARCH]
 noarch=1
 
-[SIGN]
-sign=0
-
 [DEB]
 deb=1
 
@@ -50,25 +47,8 @@ deb=1
 0=/usr/bin/chkdsk
 1=/usr/share/doc/chkdsk/
 
-[AFTERINSTALL]
-0=#!/bin/bash
-1=#ldconfig
-2=#update-desktop-database -q /usr/share/applications
-3=#update-mime-database /usr/share/mime
-4=#gtk-update-icon-cache -q -f /usr/share/icons/hicolor
-
-[AFTERREMOVE]
-0=#!/bin/bash
-1=#ldconfig
-2=#update-desktop-database -q /usr/share/applications
-3=#update-mime-database /usr/share/mime
-4=#gtk-update-icon-cache -q -f /usr/share/icons/hicolor
-
 [URL32]
 url32=https://github.com/AKotov-dev/chkdsk
-
-[URL64]
-url64=
 
 [PROGRAMNAME]
 programname=chkdsk
@@ -86,5 +66,8 @@ toolversion=unknown
 3=Sample (RU): https://greendail.ru/node/ispravlenie-oshibok-na-ntfs-razdele-v-linux
 4=Sample (EN): https://askubuntu.com/questions/783324/checking-a-ntfs-drive-with-linux
 5=
-6=v0.2-1
-7=+ fixed multiple NTFS partition search
+6=v0.3
+7=+ Improved the NTFS partition repair script
+8=
+9=v0.2-1
+10=+ fixed multiple NTFS partition search
