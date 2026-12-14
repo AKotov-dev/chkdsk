@@ -1,24 +1,57 @@
 #!/bin/bash
 
-#---
-#Requires: ntfsprogs (ntfs-3g)
-#Исправление ошибок на ntfs-разделах в Linux
-#---
+# Requires: ntfs-3g (ntfsfix), util-linux (lsblk, findmnt)
 
 clear
 
-#Проверка $UID (root)
-if [ "$UID" -ne "0" ]; then
-echo -e "Superuser rights are required to perform the operation! NTFS checking error!\n"
-exit 1
-fi;
+# 1. Check for root privileges
+if [ "$EUID" -ne 0 ]; then
+    echo -e "Error: Superuser rights are required to perform this operation (run with sudo).\n"
+    exit 1
+fi
 
-#Найти все разделы ntfs
-win=$(blkid | grep 'TYPE="ntfs"' | cut -f1 -d':')
-#Разделы не найдены = выйти
-if [ -z "$win" ]; then echo -e "NTFS volumes not found, exit...\n"; exit 1; fi
+# 2. Check if ntfsfix is installed
+if ! command -v ntfsfix &> /dev/null; then
+    echo -e "Error: ntfsfix utility not found. Please install the ntfs-3g package.\n"
+    exit 1
+fi
 
-#Демонтаж, проверка, монтирование каждого раздела; (-b tries to fix bad clusters and -d to fix dirty states)
-for vol in $win; do umount -l $vol 2>/dev/null; ntfsfix -d $vol; mount $vol 2>/dev/null; echo; done
+# 3. Reliably find all NTFS partitions using lsblk
+mapfile -t volumes < <(lsblk -lnpo NAME,FSTYPE | awk '$2 == "ntfs" {print $1}')
 
-exit 0;
+if [ ${#volumes[@]} -eq 0 ]; then
+    echo -e "NTFS volumes not found. Exiting...\n"
+    exit 0
+fi
+
+# 4. Process each partition
+for vol in "${volumes[@]}"; do
+    echo "========================================="
+    echo "Processing partition: $vol"
+    
+    # Save the original mount point
+    mnt_point=$(findmnt -n -o TARGET "$vol")
+    
+    # Safely unmount without lazy (-l) flag
+    if [ -n "$mnt_point" ]; then
+        echo "Unmounting from $mnt_point..."
+        if ! umount "$vol"; then
+            echo "WARNING: Partition $vol is busy! Skipping to prevent data corruption."
+            continue
+        fi
+    fi
+
+    # Fix errors (-d resets the dirty bit and fixes basic inconsistencies)
+    echo "Running ntfsfix..."
+    ntfsfix -d "$vol"
+
+    # Remount back to the original mount point if it was mounted before
+    if [ -n "$mnt_point" ]; then
+        echo "Remounting back to $mnt_point..."
+        mount "$vol" "$mnt_point" 2>/dev/null || echo "Failed to remount automatically (might be a removable drive)."
+    fi
+    echo
+done
+
+echo "NTFS check completed."
+exit 0
